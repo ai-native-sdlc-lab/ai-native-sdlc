@@ -22,6 +22,8 @@ GitHub ③   역할별로 사람이 승인하고, 사람이 병합한다
 | [.github/workflows/](.github/workflows/) | 여러 저장소가 불러 쓰는 테스트, 판정 워크플로 |
 | [samples/](samples/) | 게이트를 적용한 샘플 프로젝트 |
 
+샘플 두 개는 다른 저장소에 있다. `git clone --recurse-submodules`로 함께 받는다.
+
 조사와 시험의 기록은 [사전 조사](docs/project-survey.md), [도구 분석](docs/tool-analysis.md), [AI-DLC 시험](docs/trial-results.md)에 있다.
 
 ## 읽을 때 알아 둘 것

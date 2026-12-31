@@ -1,0 +1,6 @@
+[submodule "samples/asset-desk"]
+	path = samples/asset-desk
+	url = ../asset-desk.git
+[submodule "samples/webhook-relay"]
+	path = samples/webhook-relay
+	url = ../webhook-relay.git
