@@ -1,0 +1,117 @@
+# 테스트가 끝나면 점검하고 판정해 quality-gate 결과를 올린다. 항상 기본 브랜치의 워크플로로 돈다.
+# PR은 데이터로만 읽는다. 이 파일에 PR의 코드를 실행하는 단계를 넣으면 안 된다.
+name: gate-judge
+
+on:
+  workflow_call:
+    secrets:
+      JUDGE_APP_KEY:
+        required: true
+
+permissions: {}
+
+jobs:
+  judge:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      HEAD: ${{ github.event.workflow_run.head_sha }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: project
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: harness
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.4"
+          enable-cache: false
+      - name: PR의 커밋을 내려받기 (작업 폴더에 풀지 않는다)
+        run: git -C project fetch --no-tags origin "$HEAD"
+      - name: 증거를 만든 실행 확인
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ job.workflow_repository }}/.github/workflows/gate-test.yml
+        run: |
+          git -C harness remote set-head origin --auto
+          uv run --project harness/gate --locked --no-dev sdlc-gate verify-run \
+            --run-id "$RUN_ID" --workflow "$WORKFLOW" --harness harness
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # 증거가 없으면 판정기가 "평가 못 함"으로 막는다
+        with:
+          name: test-evidence
+          path: evidence
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: 점검 도구 설치
+        run: harness/gate/tools/install.sh tools
+      - name: 점검과 판정
+        env:
+          BASE: origin/${{ github.event.repository.default_branch }}
+        run: |
+          rm -rf evidence/scans evidence/scans.json evidence/judgement.json # 점검 결과는 여기서 만든 것만 쓴다
+          set -- --repo project --base "$BASE" --head "$HEAD" --evidence evidence
+          gate() { uv run --project harness/gate --locked --no-dev sdlc-gate "$@"; }
+          gate scan "$@" --tools tools
+          mkdir judgement
+          gate judge "$@" > judgement/report.md || [ $? -eq 1 ] # 1은 막힘이다
+          cp evidence/judgement.json judgement/
+          cat judgement/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: judgement
+          path: |
+            judgement
+            evidence/scans.json
+          retention-days: 90
+
+  # 판정용 App의 열쇠는 점검 도구가 도는 작업과 나눈다.
+  publish:
+    needs: judge
+    if: ${{ !cancelled() && github.event.workflow_run.event == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: quality-gate
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+          path: harness
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.4"
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # 판정이 없으면 실패로 올린다
+        with:
+          name: judgement
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.JUDGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.JUDGE_APP_KEY }}
+          permission-checks: write
+      - name: quality-gate 결과 올리기
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >
+          uv run --project harness/gate --locked --no-dev sdlc-gate publish
+          --judgement judgement --commit "$HEAD" --url "$URL"

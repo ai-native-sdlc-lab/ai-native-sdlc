@@ -1,0 +1,25 @@
+# 이 프로젝트의 합격 기준. 바꾸려면 관리자의 승인이 필요하다.
+max_mode = "standard"
+sensitive_paths = ["src/main/java/com/example/settlement/RefundLedger.java"]
+settings_paths = ["mvn-docker.sh", "pom.xml"]
+other_paths = [".gitignore", "README.md"]
+
+[coverage]
+changed_lines = 80
+changed_branches = 70
+max_drop = 1.0
+
+[scan]
+high_severity = 7.0
+semgrep_rules = ["java/lang/security"]
+
+[[suites]]
+name = "settlement"
+test = [["./mvn-docker.sh", "verify"]]
+clean = ["target"]
+junit = "target/surefire-reports/TEST-*.xml"
+coverage = "target/site/jacoco/jacoco.xml"
+coverage_format = "jacoco"
+coverage_root = "src/main/java"
+sources = ["src/main/java/**/*.java"]
+tests = ["src/test/**"]

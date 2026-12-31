@@ -1,0 +1,36 @@
+[project]
+name = "sdlc-gate"
+version = "0.1.0"
+description = "실행 증거를 읽어 병합과 릴리스를 판정하는 도구"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+sdlc-gate = "sdlc_gate.cli:main"
+
+[dependency-groups]
+dev = [
+    "coverage>=7.6",
+    "mypy>=1.11",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tools"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # 한글 문장의 기호를 오타로 본다
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "scenarios", "tools"]

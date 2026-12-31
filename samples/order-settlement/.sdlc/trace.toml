@@ -1,0 +1,21 @@
+# 요구사항을 확인하는 테스트. 이름은 `묶음::클래스::이름`이며 매개변수는 적지 않는다.
+
+[links]
+"REQ-001" = [
+    "settlement::com.example.settlement.SettlementTest::invalidValuesAreRejected",
+    "settlement::com.example.settlement.SettlementTest::largestAmountsDoNotOverflow",
+]
+"REQ-002" = ["settlement::com.example.settlement.SettlementTest::discountNeverExceedsSubtotal"]
+"REQ-003" = ["settlement::com.example.settlement.SettlementTest::percentCouponIsRoundedDownAndCapped(long, long)"]
+"REQ-004" = ["settlement::com.example.settlement.SettlementTest::fixedCouponNeedsMinimumOrder(long, long)"]
+"REQ-005" = [
+    "settlement::com.example.settlement.SettlementTest::shippingIsFreeFromFiftyThousandWon(long, long)",
+    "settlement::com.example.settlement.SettlementTest::shippingIsDecidedAfterDiscount",
+]
+"REQ-006" = ["settlement::com.example.settlement.SettlementTest::vatIsRoundedDownAndAddsUpToTotal"]
+"REQ-007" = [
+    "settlement::com.example.settlement.RefundLedgerTest::refundExcludesDiscountedAmount",
+    "settlement::com.example.settlement.RefundLedgerTest::separateRefundsAddUpToTotal",
+    "settlement::com.example.settlement.RefundLedgerTest::cannotRefundMoreThanOrdered",
+]
+"REQ-008" = ["settlement::com.example.settlement.MainTest::reportsEveryBadRowAndPrintsNoResult"]

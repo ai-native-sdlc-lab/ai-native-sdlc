@@ -1,0 +1,41 @@
+# 요구사항의 내용은 source에 있다. 원문의 뜻이 바뀌면 revision을 올린다.
+
+[[requirements]]
+id = "REQ-001"
+title = "단가, 수량, 주문 줄 수에 제한이 있다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-002"
+title = "정액 쿠폰은 상품 금액까지만 할인한다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-003"
+title = "정률 쿠폰은 1원 미만을 버리고 최대 할인 금액을 넘지 않는다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-004"
+title = "최소 주문 금액보다 적으면 쿠폰을 적용하지 않는다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-005"
+title = "할인 후 50,000원 이상이면 배송비가 없다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-006"
+title = "부가세는 낼 금액의 11분의 1이며 1원 미만은 버린다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-007"
+title = "할인을 뺀 금액만 환불하며 나눠 환불해도 합계가 낸 금액과 같다"
+source = "README.md#업무-규칙"
+
+[[requirements]]
+id = "REQ-008"
+title = "입력 오류가 있으면 행 번호와 이유만 출력한다"
+source = "README.md#입력"

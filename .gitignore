@@ -1,0 +1,9 @@
+.env
+# 점검 도구. Semgrep이 제공하는 규칙은 다시 배포할 수 없다
+.tools/
+# 3단계 시험 자료
+trial/
+
+.venv/
+__pycache__/
+.*_cache/
