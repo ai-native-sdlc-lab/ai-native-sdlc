@@ -52,7 +52,7 @@ uv run python tools/github_repo.py <조직>/<저장소> --project <저장소 폴
 uv run python tools/github_app.py share <조직>/<저장소>  # 판정용 열쇠를 저장소로 옮기고 PC에서 지운다
 ```
 
-그리고 저장소에 짧은 워크플로 두 개를 둔다. 예는 `webhook-relay`의 `.github/workflows/`를 본다. `@refs/heads/main`으로 하네스의 `main`을 부르므로 게이트를 고치면 모든 저장소에 바로 적용된다. 그래서 하네스의 `main`도 같은 규칙으로 보호한다(`github_repo.py <조직>/<하네스> --check gate`).
+그리고 저장소에 짧은 워크플로 두 개를 둔다. 예는 `webhook-relay`의 `.github/workflows/`를 본다. 하네스의 `main`을 부르므로 게이트를 고치면 모든 저장소에 바로 적용된다. 그래서 하네스에도 규칙을 만든다(`github_repo.py <조직>/<하네스> --check gate`). **태그 보호를 끄면 안 된다.** `main`이라는 태그를 만들면 `@main`이 브랜치 대신 그 태그를 가리킨다.
 
 - `gate-test`: `pull_request`에서 하네스의 `gate-test.yml`을 부른다. **작업은 이것 하나만 둔다.** 다른 작업이 있으면 증거를 믿지 않는다.
 - `gate-judge`: `gate-test`가 끝나면 `workflow_run`으로 하네스의 `gate-judge.yml`을 부른다.
