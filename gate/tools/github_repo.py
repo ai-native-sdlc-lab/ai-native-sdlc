@@ -35,15 +35,10 @@ def approvals(policy: Policy) -> dict[str, list[str]]:
     return {DEVELOPERS: ["*"]} | {team: [f"/{path}" for path in paths[team]] for team in paths}
 
 
-def rulesets(
+def merge_conditions(
     reviewers: dict[str, list[str]], teams: dict[str, int], check: str, app: int
-) -> list[dict[str, Any]]:
-    """병합 조건은 아무도 우회하지 못한다. 병합 자체는 관리자 팀이 PR로만 한다."""
-    common = {
-        "target": "branch",
-        "enforcement": "active",
-        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
-    }
+) -> dict[str, Any]:
+    """병합 조건. 아무도 우회하지 못한다."""
     pull_request = {
         "allowed_merge_methods": ["merge"],
         "dismiss_stale_reviews_on_push": True,
@@ -64,26 +59,29 @@ def rulesets(
         "required_status_checks": [{"context": check, "integration_id": app}],
         "strict_required_status_checks_policy": True,
     }
-    conditions = [
-        {"type": "deletion"},
-        {"type": "non_fast_forward"},
-        {"type": "pull_request", "parameters": pull_request},
-        {"type": "required_status_checks", "parameters": status_checks},
-    ]
-    only_managers = {
-        "actor_id": teams[MANAGERS],
-        "actor_type": "Team",
-        "bypass_mode": "pull_request",
+    return {
+        "name": "merge-conditions",
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+        "bypass_actors": [],
+        "rules": [
+            {"type": "deletion"},
+            {"type": "non_fast_forward"},
+            {"type": "pull_request", "parameters": pull_request},
+            {"type": "required_status_checks", "parameters": status_checks},
+        ],
     }
-    return [
-        {**common, "name": "merge-conditions", "bypass_actors": [], "rules": conditions},
-        {
-            **common,
-            "name": "managers-merge",
-            "bypass_actors": [only_managers],
-            "rules": [{"type": "update"}],
-        },
-    ]
+
+
+# 병합은 관리자 팀만 한다. 규칙 세트의 "업데이트 제한"으로도 되지만, 그러면 관리자가 병합할 때마다
+# "규칙 우회"를 눌러야 한다. 브랜치 보호에서는 보통의 병합 버튼을 쓴다.
+ONLY_MANAGERS_MERGE = {
+    "enforce_admins": True,
+    "required_pull_request_reviews": None,
+    "required_status_checks": None,
+    "restrictions": {"apps": [], "teams": [MANAGERS], "users": []},
+}
 
 
 def main() -> int:
@@ -102,7 +100,7 @@ def main() -> int:
         check, app = CHECK_NAME, int(known_app("judge")[0]["id"])
     else:
         reviewers, check, app = {MANAGERS: ["*"]}, options.check, GITHUB_ACTIONS
-    apply(options.name, rulesets(reviewers, teams, check, app))
+    apply(options.name, merge_conditions(reviewers, teams, check, app))
     print(f"{options.name}: 팀, 환경, 규칙을 맞췄습니다")
     return 0
 
@@ -132,13 +130,14 @@ def make_environment(name: str) -> None:
         gh("POST", f"{path}/deployment-branch-policies", {"name": default, "type": "branch"})
 
 
-def apply(name: str, wanted: list[dict[str, Any]]) -> None:
+def apply(name: str, ruleset: dict[str, Any]) -> None:
     existing = {rule["name"]: rule["id"] for rule in gh("GET", f"repos/{name}/rulesets")}
-    for ruleset in wanted:
-        if number := existing.get(ruleset["name"]):
-            gh("PUT", f"repos/{name}/rulesets/{number}", ruleset)
-        else:
-            gh("POST", f"repos/{name}/rulesets", ruleset)
+    if number := existing.get(ruleset["name"]):
+        gh("PUT", f"repos/{name}/rulesets/{number}", ruleset)
+    else:
+        gh("POST", f"repos/{name}/rulesets", ruleset)
+    default = gh("GET", f"repos/{name}")["default_branch"]
+    gh("PUT", f"repos/{name}/branches/{default}/protection", ONLY_MANAGERS_MERGE)
 
 
 def gh(method: str, path: str, body: dict[str, Any] | None = None) -> Any:

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from conftest import Project
-from github_repo import DEVELOPERS, MANAGERS, QUALITY, approvals, rulesets
+from github_repo import DEVELOPERS, MANAGERS, QUALITY, approvals, merge_conditions
 
 from sdlc_gate.gitrepo import Repo
 from sdlc_gate.records import read_policy
@@ -24,12 +24,9 @@ def test_each_role_approves_its_paths(project: Project) -> None:
 
 
 def test_nobody_bypasses_merge_conditions() -> None:
-    conditions, merging = rulesets({DEVELOPERS: ["*"]}, TEAMS, "quality-gate", 99)
-    assert conditions["bypass_actors"] == []
-    checks = next(r for r in conditions["rules"] if r["type"] == "required_status_checks")
+    ruleset = merge_conditions({DEVELOPERS: ["*"]}, TEAMS, "quality-gate", 99)
+    assert ruleset["bypass_actors"] == []
+    checks = next(r for r in ruleset["rules"] if r["type"] == "required_status_checks")
     assert checks["parameters"]["required_status_checks"] == [
         {"context": "quality-gate", "integration_id": 99}
     ]
-    assert merging["rules"] == [{"type": "update"}]
-    (actor,) = merging["bypass_actors"]
-    assert (actor["actor_id"], actor["bypass_mode"]) == (TEAMS[MANAGERS], "pull_request")
