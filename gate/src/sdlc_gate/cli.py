@@ -30,9 +30,8 @@ def main(argv: list[str] | None = None) -> int:
 def _run(options: argparse.Namespace) -> int:
     if options.command == "verify-run":
         harness = Repo(options.harness)
-        verify_run(
-            options.run_id, options.workflow, lambda sha: harness.contains("origin/HEAD", sha)
-        )
+        main = harness.commit("refs/remotes/origin/HEAD")
+        verify_run(options.run_id, options.workflow, lambda sha: harness.contains(main, sha))
         return 0
     if options.command == "publish":
         print(publish(options.judgement, options.commit, options.url))

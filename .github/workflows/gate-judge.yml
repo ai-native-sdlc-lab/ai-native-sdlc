@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: refs/heads/${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
           path: project
@@ -60,7 +60,7 @@ jobs:
         run: harness/gate/tools/install.sh tools
       - name: 점검과 판정
         env:
-          BASE: origin/${{ github.event.repository.default_branch }}
+          BASE: refs/remotes/origin/${{ github.event.repository.default_branch }}
         run: |
           rm -rf evidence/scans evidence/scans.json evidence/judgement.json # 점검 결과는 여기서 만든 것만 쓴다
           set -- --repo project --base "$BASE" --head "$HEAD" --evidence evidence

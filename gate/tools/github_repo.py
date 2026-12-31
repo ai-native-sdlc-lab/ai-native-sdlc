@@ -74,6 +74,19 @@ def merge_conditions(
     }
 
 
+def protect_tags(teams: dict[str, int]) -> dict[str, Any]:
+    """태그는 관리자 팀만 만든다. `main`이라는 태그는 `@main`에서 브랜치보다 먼저 쓰인다."""
+    managers = {"actor_id": teams[MANAGERS], "actor_type": "Team", "bypass_mode": "always"}
+    return {
+        "name": "protect-tags",
+        "target": "tag",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}},
+        "bypass_actors": [managers],
+        "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}],
+    }
+
+
 # 병합은 관리자 팀만 한다. 규칙 세트의 "업데이트 제한"으로도 되지만, 그러면 관리자가 병합할 때마다
 # "규칙 우회"를 눌러야 한다. 브랜치 보호에서는 보통의 병합 버튼을 쓴다.
 ONLY_MANAGERS_MERGE = {
@@ -95,12 +108,12 @@ def main() -> int:
     teams = make_teams(options.name)
     if options.project:
         repo = Repo(options.project)
-        reviewers = approvals(read_policy(repo.tree(repo.commit("origin/main"))))
+        reviewers = approvals(read_policy(repo.tree(repo.commit("refs/remotes/origin/main"))))
         make_environment(options.name)
         check, app = CHECK_NAME, int(known_app("judge")[0]["id"])
     else:
         reviewers, check, app = {MANAGERS: ["*"]}, options.check, GITHUB_ACTIONS
-    apply(options.name, merge_conditions(reviewers, teams, check, app))
+    apply(options.name, [merge_conditions(reviewers, teams, check, app), protect_tags(teams)])
     print(f"{options.name}: 팀, 환경, 규칙을 맞췄습니다")
     return 0
 
@@ -130,12 +143,13 @@ def make_environment(name: str) -> None:
         gh("POST", f"{path}/deployment-branch-policies", {"name": default, "type": "branch"})
 
 
-def apply(name: str, ruleset: dict[str, Any]) -> None:
+def apply(name: str, rulesets: list[dict[str, Any]]) -> None:
     existing = {rule["name"]: rule["id"] for rule in gh("GET", f"repos/{name}/rulesets")}
-    if number := existing.get(ruleset["name"]):
-        gh("PUT", f"repos/{name}/rulesets/{number}", ruleset)
-    else:
-        gh("POST", f"repos/{name}/rulesets", ruleset)
+    for ruleset in rulesets:
+        if number := existing.get(ruleset["name"]):
+            gh("PUT", f"repos/{name}/rulesets/{number}", ruleset)
+        else:
+            gh("POST", f"repos/{name}/rulesets", ruleset)
     default = gh("GET", f"repos/{name}")["default_branch"]
     gh("PUT", f"repos/{name}/branches/{default}/protection", ONLY_MANAGERS_MERGE)
 
