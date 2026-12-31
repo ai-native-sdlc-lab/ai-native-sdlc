@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 CHECK_NAME = "quality-gate"
-MAX_SUMMARY = 65_535  # GitHub가 받는 글자 수
+MAX_BYTES = 65_535  # 문서에는 글자 수라고 적혀 있지만 GitHub는 바이트로 센다
 
 
 class GitHubError(Exception):
@@ -92,7 +92,7 @@ def outcome(folder: Path, commit: str) -> tuple[str, str, str]:
         return "failure", "판정을 끝내지 못했습니다", "실행 기록에서 이유를 확인하세요."
     if head != commit:
         return "failure", "다른 커밋의 판정입니다", f"판정한 커밋은 `{head}`입니다."
-    if len(report) > MAX_SUMMARY:  # 승인할 것을 잘라 내면 못 보고 승인하게 된다
+    if len(report.encode()) > MAX_BYTES:  # 승인할 것을 잘라 내면 못 보고 승인하게 된다
         text = "승인이 필요한 것을 모두 보여 줄 수 없습니다. PR을 나누세요."
-        return "failure", "보고서가 GitHub의 글자 수 제한을 넘었습니다", text
+        return "failure", "보고서가 GitHub의 크기 제한을 넘었습니다", text
     return "success" if passed is True else "failure", heading.removeprefix("## "), report

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from sdlc_gate.github import MAX_SUMMARY, outcome, publish, untrusted
+from sdlc_gate.github import MAX_BYTES, outcome, publish, untrusted
 
 WORKFLOW = "org/harness/.github/workflows/gate-test.yml"
 HEAD = "a" * 40
@@ -70,9 +70,10 @@ def test_missing_or_other_judgement_fails(tmp_path: Path) -> None:
 
 
 def test_report_is_never_cut(tmp_path: Path) -> None:
-    fits = judged(tmp_path, "제목\n" + "가" * MAX_SUMMARY)
+    letters = MAX_BYTES // len("가".encode())
+    fits = judged(tmp_path, "제목\n" + "가" * letters)
     assert outcome(fits, HEAD)[0] == "success"
-    conclusion, _, summary = outcome(judged(tmp_path, "제목\n" + "가" * (MAX_SUMMARY + 1)), HEAD)
+    conclusion, _, summary = outcome(judged(tmp_path, "제목\n" + "가" * (letters + 1)), HEAD)
     assert conclusion == "failure"
     assert "가가" not in summary
 
