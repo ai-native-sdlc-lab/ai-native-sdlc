@@ -1,0 +1,16 @@
+{
+  "name": "sdlc-verify",
+  "version": "0.1.0",
+  "description": "Records requirements in .sdlc/ and blocks Build and Test until sdlc-gate, run on the actual working tree, passes.",
+  "author": { "name": "ai-native-sdlc-lab" },
+  "dependencies": ["core@>=2.12.0"],
+  "aidlc": {
+    "rulesLevel": "team",
+    "contributes": {
+      "overlays": "contributions/",
+      "sensors": "sensors/",
+      "tools": "tools/",
+      "memory": "memory/"
+    }
+  }
+}
