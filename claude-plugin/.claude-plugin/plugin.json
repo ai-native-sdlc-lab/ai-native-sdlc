@@ -1,0 +1,6 @@
+{
+  "name": "sdlc",
+  "version": "0.1.0",
+  "description": "취약점을 점검하고, 점검한 쪽의 의견을 모르는 에이전트가 확인해 결함 기록으로 남긴다",
+  "author": { "name": "ai-native-sdlc-lab" }
+}

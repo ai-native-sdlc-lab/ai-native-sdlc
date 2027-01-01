@@ -687,7 +687,13 @@ def check_work(case: Case) -> Result:
         text = f"{_KIND_NAMES[work.kind]} 작업은 코드를 바꿀 수 없습니다: {', '.join(sources)}"
         problems.append(problem("kind", text))
 
-    notes = [f"확인 지점 {name}: {_CHECKPOINT_NAMES[result]}" for name, result in work.checkpoints]
+    notes = [
+        f"확인 지점 {point.name}: {_CHECKPOINT_NAMES[point.result]}"
+        + (f" ({point.note})" if point.note else "")
+        for point in work.checkpoints
+    ]
+    if work.mode is Mode.MANUAL and not work.checkpoints:
+        notes.append("수동 모드인데 단계마다 사람이 확인했는지 적은 기록이 없습니다")
     summary = f"{work.id} · {_KIND_NAMES[work.kind]} · {_MODE_NAMES[work.mode]} 모드"
     return Result("G11", "작업 기록", summary, tuple(problems), notes=tuple(notes))
 

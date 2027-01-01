@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { update } from "./sdlc-verify-checkpoints.ts";
 
 interface Problem {
   message: string;
@@ -85,6 +86,7 @@ export function check(output: string): { pass: boolean; findings: string[]; find
   const root = git(dirname(resolve(output)), ["rev-parse", "--show-toplevel"]);
   const record = resolve(dirname(output), "../..");
   const base = git(root, ["rev-parse", "refs/remotes/origin/HEAD"]);
+  update(root, record, base);
   const commit = snapshot(root);
 
   // 저장소에 들어가지 않는 곳에 둔다.

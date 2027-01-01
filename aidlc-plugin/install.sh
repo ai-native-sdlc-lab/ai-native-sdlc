@@ -100,7 +100,10 @@ settings.setdefault("env", {}).update({
 })
 permissions = settings.setdefault("permissions", {})
 for kind, rules in {
-    "allow": ["Bash(bun .claude/tools/aidlc-sensor-sdlc-gate.ts *)"],
+    "allow": [
+        "Bash(bun .claude/tools/aidlc-sensor-sdlc-gate.ts *)",
+        "Bash(bun .claude/tools/sdlc-verify-checkpoints.ts *)",
+    ],
     "deny": ["Bash(git push*)", "Bash(gh *)"],  # 올리는 일은 사람이나 작업용 App이 한다
 }.items():
     permissions[kind] = sorted({*permissions.get(kind, []), *rules})
