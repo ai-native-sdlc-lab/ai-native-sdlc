@@ -19,6 +19,7 @@ GitHub ③   역할별로 사람이 승인하고, 사람이 병합한다
 | [docs/design.md](docs/design.md) | 설계: 게이트 기준, 권한, 만들지 않을 것, 남는 위험 |
 | [docs/gate-results.md](docs/gate-results.md) | 판정 도구의 시험 결과와 한계 |
 | [docs/github-results.md](docs/github-results.md) | 실제 GitHub에서 우회를 시도한 결과 |
+| [docs/manual-mode-results.md](docs/manual-mode-results.md) | 기능 하나를 AI-DLC로 만들며 잰 시간과 토큰, 게이트가 막은 것 |
 | [gate/](gate/) | 판정 도구 `sdlc-gate`. 표준 라이브러리만 쓰는 Python |
 | [aidlc-plugin/](aidlc-plugin/) | AI-DLC로 진행하는 개발을 게이트에 잇는 플러그인 |
 | [.github/workflows/](.github/workflows/) | 여러 저장소가 불러 쓰는 테스트, 판정 워크플로 |
