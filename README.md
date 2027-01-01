@@ -22,6 +22,7 @@ GitHub ③   역할별로 사람이 승인하고, 사람이 병합한다
 | [docs/manual-mode-results.md](docs/manual-mode-results.md) | 기능 하나를 AI-DLC로 만들며 잰 시간과 토큰, 게이트가 막은 것 |
 | [gate/](gate/) | 판정 도구 `sdlc-gate`. 표준 라이브러리만 쓰는 Python |
 | [aidlc-plugin/](aidlc-plugin/) | AI-DLC로 진행하는 개발을 게이트에 잇는 플러그인 |
+| [claude-plugin/](claude-plugin/) | 취약점을 찾고 확인해 기록하는 Claude Code 플러그인 |
 | [.github/workflows/](.github/workflows/) | 여러 저장소가 불러 쓰는 테스트, 판정 워크플로 |
 | [samples/](samples/) | 게이트를 적용한 샘플 프로젝트 |
 

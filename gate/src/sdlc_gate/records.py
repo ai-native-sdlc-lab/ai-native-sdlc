@@ -205,6 +205,15 @@ class CheckpointResult(StrEnum):
 
 
 @dataclass(frozen=True)
+class Checkpoint:
+    """사람이 확인하기로 한 지점에서 실제로 일어난 일. 개발자 쪽의 주장이며 승인의 증거가 아니다."""
+
+    name: str
+    result: CheckpointResult
+    note: str
+
+
+@dataclass(frozen=True)
 class Work:
     id: str
     title: str
@@ -212,7 +221,7 @@ class Work:
     mode: Mode
     requirements: tuple[str, ...]
     defects: tuple[str, ...]
-    checkpoints: tuple[tuple[str, CheckpointResult], ...]
+    checkpoints: tuple[Checkpoint, ...]
     removed_tests: dict[str, str]  # 테스트 ID → 지운 이유
 
     @property
@@ -409,7 +418,12 @@ def _work(table: Table) -> Work:
         requirements=table.texts("requirements"),
         defects=table.texts("defects"),
         checkpoints=tuple(
-            (item.text("name"), item.choice("result", CheckpointResult)) for item in checkpoints
+            Checkpoint(
+                name=item.text("name"),
+                result=item.choice("result", CheckpointResult),
+                note=item.text("note", ""),
+            )
+            for item in checkpoints
         ),
         removed_tests={item.text("test"): item.text("reason") for item in removed},
     )

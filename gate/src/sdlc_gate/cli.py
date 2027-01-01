@@ -2,16 +2,19 @@
 
 import argparse
 import datetime
+import json
 import os
 import sys
 from pathlib import Path
 
 from sdlc_gate import __version__
 from sdlc_gate.case import changed_works, defects_to_prove, removed_with_requirement
+from sdlc_gate.evidence import EvidenceError
 from sdlc_gate.fields import RecordError
 from sdlc_gate.github import GitHubError, publish, verify_run
 from sdlc_gate.gitrepo import GitError, Repo
 from sdlc_gate.judge import judge
+from sdlc_gate.listing import list_findings
 from sdlc_gate.records import read_policy, read_records
 from sdlc_gate.report import as_json, as_markdown
 from sdlc_gate.scanning import MissingTools, Tools, run_scans
@@ -22,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     options = _parser().parse_args(argv)
     try:
         return _run(options)
-    except (GitError, RecordError, MissingTools, GitHubError) as error:
+    except (GitError, RecordError, MissingTools, GitHubError, EvidenceError) as error:
         print(f"sdlc-gate: {error}", file=sys.stderr)
         return 2
 
@@ -37,6 +40,13 @@ def _run(options: argparse.Namespace) -> int:
         print(publish(options.judgement, options.commit, options.url))
         return 0
     repo = Repo(options.repo)
+    if options.command == "findings":
+        commit = repo.commit(options.commit)
+        policy = read_policy(repo.tree(commit))
+        run_scans(repo, commit, commit, policy, Tools(options.tools.resolve()), options.evidence)
+        found = list_findings(repo, commit, options.evidence)
+        print(json.dumps(found, ensure_ascii=False, indent=2))
+        return 0
     base, head = repo.commit(options.base), repo.commit(options.head)
     out: Path = options.evidence
     if options.command in ("test", "scan", "check"):
@@ -76,14 +86,12 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--head", default="HEAD", help="판정할 커밋")
         command.add_argument("--evidence", type=Path, required=True, help="증거를 둘 폴더")
         if name in ("scan", "check"):
-            tools = os.environ.get("SDLC_GATE_TOOLS")
-            command.add_argument(
-                "--tools",
-                type=Path,
-                default=tools,
-                required=tools is None,
-                help="점검 도구를 설치한 폴더 (환경 변수 SDLC_GATE_TOOLS)",
-            )
+            _add_tools(command)
+    listing = commands.add_parser("findings", help="한 커밋에 남아 있는 점검 결과를 모두 보여 준다")
+    listing.add_argument("--repo", type=Path, default=Path())
+    listing.add_argument("--commit", default="HEAD")
+    listing.add_argument("--evidence", type=Path, required=True, help="점검 결과를 둘 폴더")
+    _add_tools(listing)
     verify = commands.add_parser("verify-run", help="GitHub: 증거를 만든 실행을 확인한다")
     verify.add_argument("--run-id", type=int, required=True)
     verify.add_argument("--workflow", required=True, help="<소유자>/<저장소>/<워크플로 경로>")
@@ -93,3 +101,14 @@ def _parser() -> argparse.ArgumentParser:
     post.add_argument("--commit", required=True)
     post.add_argument("--url", required=True, help="실행 기록의 주소")
     return parser
+
+
+def _add_tools(command: argparse.ArgumentParser) -> None:
+    tools = os.environ.get("SDLC_GATE_TOOLS")
+    command.add_argument(
+        "--tools",
+        type=Path,
+        default=tools,
+        required=tools is None,
+        help="점검 도구를 설치한 폴더 (환경 변수 SDLC_GATE_TOOLS)",
+    )

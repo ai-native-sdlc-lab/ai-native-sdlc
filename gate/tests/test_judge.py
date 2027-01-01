@@ -24,6 +24,7 @@ from sdlc_gate.evidence import (
     write_manifest,
 )
 from sdlc_gate.judge import Judgement, judge
+from sdlc_gate.listing import list_findings
 from sdlc_gate.records import read_policy
 from sdlc_gate.report import as_json, as_markdown
 
@@ -824,6 +825,25 @@ def test_dismissed_finding_passes_with_a_note(pr: Pr) -> None:
     assert "똑같은 항목이 2곳 있습니다" in notes(again)
 
 
+def test_listing_shows_what_is_left_and_its_defect_record(pr: Pr) -> None:
+    def listed(files: dict[str, str | None]) -> list[dict[str, Any]]:
+        commit = pr.project.commit(files)
+        pr.collect(commit, commit)
+        return list_findings(pr.project.repo, commit, pr.evidence)
+
+    pr.findings["semgrep", "head"] = [finding("eval", "src/a.py")] * 2
+    pr.warnings = ["Syntax error at line src/a.py:3"]
+    first, second, warning, *_ = listed(pr.base)
+    assert (first["place"], first["high"], first["defect"]) == ("src/a.py:1", True, "")
+    assert warning == {"tool": "semgrep", "warning": pr.warnings[0]}
+
+    record = DEFECT.format(kind="vulnerability", status="false_positive")
+    record += f'verified_by = "lee"\nfingerprints = ["{first["id"]}"]\n'
+    first, second, *_ = listed({".sdlc/defects/D-1.toml": record})
+    # 오탐으로 승인한 것은 한 곳이다.
+    assert (first["defect"], first["dismissed"], second["dismissed"]) == ("D-1", True, False)
+
+
 def test_unanalysed_changed_file_is_unknown(pr: Pr) -> None:
     pr.head["src/a.py"] = CODE + "x = 1\n"
     pr.warnings = ["Syntax error at line src/a.py:3", "Syntax error at line src/other.py:1"]
@@ -1100,11 +1120,24 @@ def test_two_work_records_block(pr: Pr) -> None:
     assert blocked(pr.judge()) == {"G11": ["work"]}
 
 
-def test_skipped_checkpoints_are_shown(pr: Pr) -> None:
-    checkpoint = '[[checkpoints]]\nname = "계획"\nresult = "skipped"\n'
-    pr.head[".sdlc/work/W-1.toml"] = WORK.format(kind="chore") + checkpoint
+def test_checkpoints_are_shown(pr: Pr) -> None:
+    skipped = '[[checkpoints]]\nname = "계획"\nresult = "skipped"\n'
+    confirmed = '[[checkpoints]]\nname = "설계"\nresult = "confirmed"\nnote = "8초 만에 답함"\n'
+    work = WORK.format(kind="chore").replace("standard", "manual")
+    pr.head[".sdlc/work/W-1.toml"] = work + skipped + confirmed
 
-    assert "확인 지점 계획: 건너뜀" in notes(pr.judge())
+    shown = notes(pr.judge())
+    assert "확인 지점 계획: 건너뜀" in shown
+    assert "확인 지점 설계: 확인함 (8초 만에 답함)" in shown
+    assert "기록이 없습니다" not in shown
+
+
+def test_manual_mode_without_checkpoints_is_shown(pr: Pr) -> None:
+    pr.head[".sdlc/work/W-1.toml"] = WORK.format(kind="chore").replace("standard", "manual")
+
+    judgement = pr.judge()
+    assert blocked(judgement) == {}
+    assert "단계마다 사람이 확인했는지 적은 기록이 없습니다" in notes(judgement)
 
 
 # --- 예외 ---
